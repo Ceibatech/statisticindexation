@@ -405,7 +405,8 @@ def evenements_degrades(noeuds: list[dict], tz: ZoneInfo) -> list[dict]:
 
 def _technique(cfg):
     rx = re.compile(cfg["perimetre"].get("comptes_techniques") or r"^$")
-    return lambda a: bool(rx.search(a or ""))
+    agents = set((cfg["perimetre"].get("agents_ia") or {}).keys())
+    return lambda a: (a or "") not in agents and bool(rx.search(a or ""))
 
 
 def collecter(cfg: dict, tz: ZoneInfo, maintenant: datetime | None = None) -> Collecte:

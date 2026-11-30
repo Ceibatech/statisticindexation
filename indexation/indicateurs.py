@@ -132,8 +132,9 @@ def preparer(pieces: list[dict], evenements: list[dict], personnes: dict, cfg: d
         E = E[~E["piece"].isin(set(P.loc[hors, "id"]))]
         P = P[~hors]
     tech = re.compile(cfg["perimetre"].get("comptes_techniques") or r"^$")
-    E["humain"] = E["acteur"].fillna("").map(lambda a: bool(a) and not tech.search(a))
-    P["saisie_humaine"] = P["modifie_par"].fillna("").map(lambda a: bool(a) and not tech.search(a))
+    agents_ia = set((cfg["perimetre"].get("agents_ia") or {}).keys())
+    E["humain"] = E["acteur"].fillna("").map(lambda a: bool(a) and (a in agents_ia or not tech.search(a)))
+    P["saisie_humaine"] = P["modifie_par"].fillna("").map(lambda a: bool(a) and (a in agents_ia or not tech.search(a)))
 
     def premier(evt, col="le", agg="min", humain=True):
         x = E[(E["evenement"] == evt) & (E["humain"] if humain else True)].sort_values(["le", "id"])
@@ -606,7 +607,7 @@ def constats(r: Rapport, cfg: dict) -> list[dict]:
     if d.get("a_examinees") and res.get("NO_PERMISSION", 0) >= .5 * d["a_examinees"]:
         out.append(("critique", "L'agent IA n'a pas le droit d'écrire",
                     f"{res['NO_PERMISSION']} des {d['a_examinees']} pièces examinées par l'agent ont été refusées (droit de "
-                    "modification). Ajouter service-account-ceiba-ai-agent comme Collaborateur du site mulcv."))
+                    "modification). Ajouter le compte de l'agent comme Collaborateur du site mulcv."))
     elif d.get("a_examinees") and d.get("a_pieces", 0) == 0:
         principal = max(res, key=res.get)
         err = next(iter(d.get("a_erreurs") or {}), "")
