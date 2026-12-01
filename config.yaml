@@ -92,14 +92,15 @@ securite:
   comptes_techniques: "^service-account-"
   expediteur: "Sécurité SAE · CEIBA Analytics <securite@ceiba-analytics.com>"
   repondre_a: "securite@ceiba-analytics.com"
-  destinataires_tous:               # utilisateurs du SAE : conseil + résumé anonyme
-    - basile@ceiba-analytics.com
+  destinataires_tous:               # utilisateurs du SAE qui ont une vraie boîte mail
     - dac@ceiba-analytics.com
     - dac01@ceiba-analytics.com
     - dac03@ceiba-analytics.com
     - dao01@ceiba-analytics.com
-    - grace@ceiba-analytics.com
+  comptes_sans_boite:               # alias : jamais destinataires. Surveillés ; en cas d'alerte,
+    - grace@ceiba-analytics.com     # les destinataires sont informés et reçoivent les actions à mener.
     - marlene.konan@ceiba-analytics.com
+    - basile@ceiba-analytics.com
   destinataires_direction:          # détail nominatif des connexions et alertes
     - md@ceiba-analytics.com
     - dao@ceiba-analytics.com

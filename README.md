@@ -26,6 +26,8 @@ Source : journal des événements de Keycloak (realm `mulcv`), lu en lecture seu
 .venv/bin/python rapport_securite.py --a dao@ceiba-analytics.com --forcer   # test
 ```
 
+**Comptes sans boîte mail** (`securite.comptes_sans_boite` : grace, marlene.konan, basile) : jamais destinataires, mais surveillés. Une alerte sur l'un d'eux apparaît nommément (sans adresse IP) dans l'e-mail de tous, avec les actions à mener : le prévenir directement, puis faire réinitialiser le mot de passe si ce n'est pas confirmé. Chaque alerte porte une liste « À faire ».
+
 ## Le parcours suivi
 
 D'après `Ceibatech/MULCV-alfresco` (branche `Dev`, `services/scan` et `WORKFLOW.md`) :

@@ -90,9 +90,15 @@ def main():
     titre_c, texte_c = securite.conseil(maintenant, heures)
     periode = f"depuis le {date_longue(debut.date())} à {debut.hour}h" + (f"{debut:%M}" if debut.minute else "")
     alertes = []
-    for niveau, ti, tx in an.alertes:
+    sans_boite = s.get("comptes_sans_boite", [])
+
+    def carte(niveau, ti, tx, actions):
         col, txt, fond, sym, lab = NIVEAUX[niveau]
-        alertes.append({"titre": ti, "texte": tx, "couleur": col, "couleur_txt": txt, "fond": fond, "symbole": sym, "etiquette": lab})
+        return {"titre": ti, "texte": tx, "actions": actions, "couleur": col, "couleur_txt": txt, "fond": fond,
+                "symbole": sym, "etiquette": lab}
+
+    for niveau, ti, tx, actions, _ in an.alertes:
+        alertes.append(carte(niveau, ti, tx, actions))
     comptes = [{**l, "horaires": (f"{l['premiere']:%H:%M}–{l['derniere']:%H:%M}" if l["premiere"] else "—")} for l in an.par_compte]
     env = Environment(loader=FileSystemLoader(RACINE / "indexation" / "templates"), autoescape=select_autoescape(["html", "j2"]))
     commun = {"titre": f"Sécurité du SAE — {securite.libelle_creneau(maintenant)}",
@@ -104,12 +110,17 @@ def main():
               {"l": "Alertes", "v": sum(1 for x in an.alertes if x[0] in ("critique", "attention")),
                "alerte": any(x[0] == "critique" for x in an.alertes)}]
     # Version tous : alertes anonymes (sans compte ni adresse)
+    # Version tous : alertes anonymes, sauf pour les comptes sans boîte mail (alias), que les destinataires
+    # doivent prévenir eux-mêmes : on les nomme, sans adresse IP, avec les actions à mener.
     anonymes = []
-    if any(x[0] == "critique" for x in an.alertes):
-        col, txt, fond, sym, lab = NIVEAUX["attention"]
-        anonymes.append({"titre": "Tentatives de connexion suspectes détectées", "texte": "L'équipe technique vérifie. Si vous "
-                         "avez du mal à vous connecter ou recevez une demande inhabituelle, prévenez-la.",
-                         "couleur": col, "couleur_txt": txt, "fond": fond, "symbole": sym, "etiquette": lab})
+    for niveau, ti, tx, actions, compte in an.alertes:
+        if securite.sans_boite_(compte, sans_boite) and niveau in ("critique", "attention"):
+            anonymes.append(carte(niveau, ti, "Activité inhabituelle sur ce compte, qui ne reçoit pas les e-mails.", actions))
+    if any(x[0] == "critique" and not securite.sans_boite_(x[4], sans_boite) for x in an.alertes):
+        anonymes.append(carte("attention", "Tentatives de connexion suspectes détectées",
+                              "L'équipe technique vérifie.",
+                              ["Si vous avez du mal à vous connecter ou recevez une demande inhabituelle, prévenez l'équipe technique.",
+                               "Ne communiquez jamais votre mot de passe, même à quelqu'un qui se présente comme du support."]))
     tpl = env.get_template("securite.html.j2")
     versions = {
         "tous": (tpl.render(**commun, tuiles=tuiles, alertes=anonymes, direction=False, comptes=[], admin=[]),
@@ -137,7 +148,9 @@ def main():
         to = [x.strip() for x in a.test_dest.split(",")] if a.test_dest else dest
         if a.demo:
             sujet = "[DÉMO] " + sujet
-        texte = f"{commun['titre']}\n\nConseil : {titre_c} — {texte_c}\n\n{an.connexions} connexions, {an.echecs} échecs {periode}.\n\n—\nDéveloppé par Idriss Olivier Bado · CEIBA Analytics"
+        lignes_al = "".join(f"\n\n[{al['etiquette']}] {al['titre']} — {al['texte']}" + "".join(f"\n  → {x}" for x in al["actions"])
+                            for al in (alertes if nom == "direction" else anonymes))
+        texte = f"{commun['titre']}\n\nConseil : {titre_c} — {texte_c}\n\n{an.connexions} connexions, {an.echecs} échecs {periode}.{lignes_al}\n\n—\nDéveloppé par Idriss Olivier Bado · CEIBA Analytics"
         rid = envoi.envoyer(mail, sujet, html, texte, {}, f"{cle}-{nom}" + (f"-{datetime.now():%H%M%S}" if essai or a.forcer else ""),
                             to)
         log.info("Version %s envoyée à %s (Resend %s)", nom, ", ".join(to), rid)

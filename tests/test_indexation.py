@@ -233,7 +233,10 @@ def test_securite_alertes_et_periode():
                   + [E(datetime(2026, 12, 7, 10, k), "LOGIN_ERROR", f"u{k % 3}", "6.6.6.6", "share", "user_not_found") for k in range(6)])
     an = S.analyser(j, j, datetime(2026, 12, 7, 7), d, cfg, CAL)
     assert an.connexions == 1 and an.echecs == 6 and an.services == 1
-    titres = [t for _, t, _ in an.alertes]
+    titres = [a[1] for a in an.alertes]
     assert "Une adresse essaie plusieurs comptes : 6.6.6.6" in titres
     assert any("Nouvelle adresse" in t for t in titres)
+    grace = next(a for a in an.alertes if a[4] == "grace")          # alias sans boîte mail : contact direct
+    assert "directement" in grace[3][0]
+    assert S.sans_boite_("grace", ["grace@ceiba-analytics.com"]) and not S.sans_boite_("dac", ["grace@ceiba-analytics.com"])
     assert S.conseil(d, S.creneaux(cfg))[0]

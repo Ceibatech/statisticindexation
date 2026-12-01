@@ -183,12 +183,20 @@ class Analyse:
     echecs: int
     comptes_echecs: int
     par_compte: list            # dicts détaillés (direction)
-    alertes: list               # (niveau, titre, texte)
+    alertes: list               # (niveau, titre, texte, actions, compte)
     admin: list
     hors_horaires: list
     nouvelles_ip: list
     actif: bool
     services: int
+
+
+def sans_boite_(compte: str | None, liste) -> bool:
+    """Compte sans boîte mail (alias) ? Compare l'identifiant complet ou la partie avant @."""
+    if not compte:
+        return False
+    c = compte.lower()
+    return any(c == x.lower() or c.split("@")[0] == x.lower().split("@")[0] for x in liste)
 
 
 def analyser(j: Journal, historique: Journal, debut: datetime, fin: datetime, cfg: dict, cal) -> Analyse:
@@ -233,34 +241,60 @@ def analyser(j: Journal, historique: Journal, debut: datetime, fin: datetime, cf
 
     alertes = []
     seuil = int(s.get("seuil_echecs", 5))
+    sans_boite = set(s.get("comptes_sans_boite", []))
+
+    def qui(c):
+        return j.noms.get(c) or c
+
+    def prevenir(c):
+        """Actions de premier contact : direct si le compte n'a pas de boîte mail."""
+        if sans_boite_(c, sans_boite):
+            return [f"Ce compte n'a pas de boîte mail : prévenir {qui(c)} directement (téléphone ou sur place) "
+                    "et lui demander si c'était bien elle/lui."]
+        if c == "admin":
+            return ["Compte partagé : identifier qui l'utilise (équipe technique, administrateur)."]
+        return [f"Demander à {qui(c)} si c'était bien elle/lui."]
+
     if not j.actif:
         alertes.append(("critique", "Journal des connexions désactivé",
-                        "Keycloak n'enregistre pas les connexions (Realm settings › Events › Save events). "
-                        "Sans ce journal, aucune connexion suspecte ne peut être détectée."))
+                        "Keycloak n'enregistre pas les connexions. Sans ce journal, aucune connexion suspecte ne peut être détectée.",
+                        ["Administrateur : Keycloak › realm mulcv › Realm settings › Events › activer Save events "
+                         "(User events, 90 jours) et Admin events."], None))
     for l in lignes:
+        c = l["compte"]
         if l["ko"] >= seuil:
-            alertes.append(("critique", f"{l['ko']} échecs de connexion sur « {l['compte']} »",
-                            f"Depuis {', '.join(l['ips'][:3]) or 'adresse inconnue'} ({', '.join(f'{k} : {v}' for k, v in l['erreurs'].items())}). "
-                            "Possible tentative de deviner le mot de passe : vérifier avec la personne, bloquer si besoin."))
+            alertes.append(("critique", f"{l['ko']} échecs de connexion sur le compte de {qui(c)}",
+                            f"Depuis {', '.join(l['ips'][:3]) or 'adresse inconnue'} "
+                            f"({', '.join(f'{k} : {v}' for k, v in l['erreurs'].items())}). Possible tentative de deviner le mot de passe.",
+                            prevenir(c) + ["Si ce n'est pas confirmé : faire réinitialiser le mot de passe par l'administrateur Keycloak "
+                                           "(Users › Credentials › Reset password, Temporary = On) et fermer les sessions (Sessions › Sign out).",
+                                           "Si les échecs continuent : désactiver le compte le temps de vérifier et bloquer l'adresse au pare-feu."],
+                            c))
         if l["nouvelles_ip"]:
-            alertes.append(("attention", f"Nouvelle adresse pour « {l['compte']} »",
-                            f"Connexion depuis {', '.join(l['nouvelles_ip'])}, jamais vue pour ce compte sur 30 jours."))
+            alertes.append(("attention", f"Nouvelle adresse pour le compte de {qui(c)}",
+                            f"Connexion depuis {', '.join(l['nouvelles_ip'])}, jamais vue pour ce compte sur 30 jours.",
+                            prevenir(c) + ["Si ce n'est pas confirmé : faire fermer les sessions et réinitialiser le mot de passe par l'administrateur Keycloak."], c))
         if l["hors"]:
-            alertes.append(("info", f"Connexion hors horaires : « {l['compte']} »",
-                            f"{l['hors']} connexion(s) en dehors de {h0:%H:%M}-{h1:%H:%M} ou un jour non ouvré."))
-        if l["compte"] in ("admin",) and l["ok"]:
-            alertes.append(("attention", "Compte admin utilisé", f"{l['ok']} connexion(s) avec le compte partagé « admin ». "
-                            "Utiliser un compte nominatif pour que les actions soient attribuées."))
+            alertes.append(("info", f"Connexion hors horaires : {qui(c)}",
+                            f"{l['hors']} connexion(s) en dehors de {h0:%H:%M}-{h1:%H:%M} ou un jour non ouvré.",
+                            prevenir(c), c))
+        if c in ("admin",) and l["ok"]:
+            alertes.append(("attention", "Compte admin utilisé", f"{l['ok']} connexion(s) avec le compte partagé « admin ».",
+                            ["Identifier qui l'a utilisé et lui faire utiliser son compte nominatif.",
+                             "Changer le mot de passe du compte admin s'il a été partagé."], c))
     par_ip = Counter(e.ip for e in ko if e.ip)
     for ip, n in par_ip.items():
         comptes = {e.compte for e in ko if e.ip == ip}
         if n >= seuil and len(comptes) >= 3:
             alertes.append(("critique", f"Une adresse essaie plusieurs comptes : {ip}",
-                            f"{n} échecs sur {len(comptes)} comptes différents. Bloquer cette adresse au pare-feu."))
+                            f"{n} échecs sur {len(comptes)} comptes différents.",
+                            [f"Administrateur : bloquer {ip} au pare-feu.",
+                             "Vérifier qu'aucun des comptes visés ne s'est connecté avec succès depuis cette adresse."], None))
     admin = [a for a in j.admin if debut <= a[0] < fin]
     for le, op, res, auteur in admin:
         if re.search(r"reset-password|credentials|role-mappings|DELETE", f"{op} {res}", re.I):
-            alertes.append(("info", "Action d'administration", f"{le:%d/%m %H:%M} — {auteur} : {op} {res}"))
+            alertes.append(("info", "Action d'administration", f"{le:%d/%m %H:%M} — {auteur} : {op} {res}",
+                            ["Vérifier que cette action était prévue."], None))
     ordre = {"critique": 0, "attention": 1, "info": 2}
     alertes.sort(key=lambda a: ordre[a[0]])
     return Analyse(debut, fin, len(ok), len({e.compte for e in ok}), len(ko), len({e.compte for e in ko}), lignes, alertes,
