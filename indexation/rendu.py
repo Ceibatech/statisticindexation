@@ -232,8 +232,8 @@ def contexte(r: Rapport, cfg: dict, cal) -> tuple[dict, dict[str, bytes], str]:
     else:
         h = r.horaire
         images["g_activite"] = graphiques.horaire(h["heures"], h["aujourdhui"], h["reference"], h["coupure"],
-                                                  "Moyenne des 10 derniers jours")
-        g1 = ("Indexations heure par heure", "Pièces indexées dans la journée et moyenne des 10 derniers jours d'indexation")
+                                                  "Moyenne des 10 dernières périodes")
+        g1 = ("Indexations heure par heure, nuit comprise", f"Depuis {r.debut:%d/%m} {r.debut:%H}h, et moyenne des 10 dernières périodes")
     V = r.validations
     tv = V[(V["le"] >= r.debut) & (V["le"] < r.fin)]["temps_s"].dropna()
     if len(tv) >= 5:
@@ -249,7 +249,7 @@ def contexte(r: Rapport, cfg: dict, cal) -> tuple[dict, dict[str, bytes], str]:
         "titre": titre, "sous_titre": sous_titre, "projet": cfg["projet"]["nom"], "client": cfg["projet"]["client"],
         "auteur": cfg["rapport"].get("auteur"), "societe": cfg["rapport"].get("societe"),
         "preheader": f"{n(c['indexees'])} pièces indexées · temps médian {duree(c['temps_med'])} · {n(st['a_indexer'])} à indexer",
-        "libelle_production": r.libelle + (" (jusqu'à " + f"{r.maintenant:%H:%M})" if not hebdo else ""),
+        "libelle_production": r.libelle + (" " + f"{r.maintenant:%H:%M}" if not hebdo else ""),
         "tuiles": tuiles, "tuiles_q": tuiles_q, "points": points,
         "g1_titre": g1[0], "g1_sous_titre": g1[1], "g_temps": "g_temps" in images,
         "t_ind": t_ind, "t_duel": t_duel, "t_boites": t_boites, "t_etats": t_etats, "t_age": t_age, "t_champs": t_champs, "t_anom": t_anom, "t_rub": t_rub,

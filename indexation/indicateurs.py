@@ -475,6 +475,13 @@ def _moyenne(dicts: list[dict]) -> dict:
     return out
 
 
+def debut_periode(j: date, cal: Calendrier, cfg: dict) -> datetime:
+    """Heure du rapport du soir du jour ouvré précédent (rapport.debut_periode, 18:00 par défaut)."""
+    h = time.fromisoformat(str((cfg.get("rapport") or {}).get("debut_periode", "18:00")))
+    prec = cal.precedents(j, 1)
+    return datetime.combine(prec[0] if prec else j - timedelta(days=1), h)
+
+
 def construire(P, E, V, cfg, cal: Calendrier, maintenant: datetime, type_: str, personnes: dict, mode: str) -> Rapport:
     j = maintenant.date()
     if type_ == "hebdo":
@@ -485,13 +492,16 @@ def construire(P, E, V, cfg, cal: Calendrier, maintenant: datetime, type_: str, 
         ref_lib, libelle = "semaine précédente", f"Semaine du {lundi:%d/%m} au {j:%d/%m/%Y}"
         ref_jours = [d for d in cal.precedents(lundi, 5)]
     else:
-        a, b = datetime.combine(j, time()), maintenant
+        # La période part du rapport du soir précédent (18h) : la nuit et le week-end, où l'agent IA travaille,
+        # sont comptés dans le rapport suivant.
+        a, b = debut_periode(j, cal, cfg), maintenant
         actifs = set(V["le"].dt.date)
         ref_jours = [d for d in cal.precedents(j, 60) if d in actifs][:10]
         coupure = maintenant.time()
-        refs = [periode(P, E, V, datetime.combine(d, time()), datetime.combine(d, coupure)) for d in ref_jours]
+        refs = [periode(P, E, V, debut_periode(d, cal, cfg), datetime.combine(d, coupure)) for d in ref_jours]
         cur, ref = periode(P, E, V, a, b), _moyenne(refs)
-        ref_lib, libelle = f"moyenne des {len(ref_jours)} derniers jours d'indexation", f"Journée du {j:%d/%m/%Y}"
+        ref_lib = f"moyenne des {len(ref_jours)} derniers jours d'indexation"
+        libelle = f"Du {JOURS[a.weekday()]} {a:%d/%m} {a:%H}h au {JOURS[j.weekday()]} {j:%d/%m/%Y}"
     # tendance : 20 derniers jours ouvrés (jour inclus)
     jours = sorted([j] + cal.precedents(j, 19)) if cal.ouvre(j) else sorted(cal.precedents(j, 20))
     hum = P.loc[P["indexe_par"].notna() & ~P["indexe_par"].isin(set(V.loc[V["agent"], "acteur"])), "indexe_le"]
@@ -500,13 +510,24 @@ def construire(P, E, V, cfg, cal: Calendrier, maintenant: datetime, type_: str, 
     flux = flux_quotidien(P, V, jours)
     semaine = [d for d in jours if d >= a.date()] if type_ == "hebdo" else jours[-10:]
     matrice = matrice_jour_indexeur(V, semaine, personnes)
-    # profil horaire du jour
-    heures = list(range(cal.debut.hour, cal.fin.hour + 1))
-    auj = V[V["le"].dt.date == j]
-    prof_ref = V[V["le"].dt.date.isin(ref_jours[:10])] if type_ != "hebdo" else V.iloc[0:0]
-    horaire = {"heures": heures, "aujourdhui": [int((auj["le"].dt.hour == h).sum()) for h in heures],
-               "reference": [float((prof_ref["le"].dt.hour == h).sum()) / max(1, len(ref_jours[:10])) for h in heures],
-               "coupure": maintenant.hour}
+    # profil horaire sur toute la période (nuit comprise), heure par heure depuis son début
+    if type_ == "hebdo":
+        heures = list(range(24))
+        auj = V[V["le"].dt.date == j]
+        horaire_cur = [int((auj["le"].dt.hour == h).sum()) for h in heures]
+        horaire_ref = [0.0] * 24
+    else:
+        n_h = max(1, int((b - a).total_seconds() // 3600) + 1)
+        heures = [(a + timedelta(hours=k)).hour for k in range(n_h)]
+        def par_heure(debut, fin):
+            x = V[_entre(V["le"], debut, fin)]
+            k = ((x["le"] - debut).dt.total_seconds() // 3600).astype(int)
+            return [int((k == i).sum()) for i in range(n_h)]
+        horaire_cur = par_heure(a, b)
+        rs = [par_heure(debut_periode(d, cal, cfg), debut_periode(d, cal, cfg) + timedelta(hours=n_h)) for d in ref_jours[:10]]
+        horaire_ref = [float(np.mean([r[i] for r in rs])) if rs else 0.0 for i in range(n_h)]
+    horaire = {"heures": heures, "aujourdhui": horaire_cur, "reference": horaire_ref,
+               "coupure": 99}
     S = stock_a(P, maintenant)
     age = vieillissement(S, maintenant, cal)
     etats = P["etat"].fillna("NON_SUIVI").value_counts()

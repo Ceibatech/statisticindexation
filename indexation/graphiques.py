@@ -59,10 +59,11 @@ def horaire(heures, auj, ref, coupure_h: int, lib_ref: str) -> bytes:
     fig, ax = _fig()
     x = list(range(len(heures)))
     vis = [v if h <= coupure_h else 0 for h, v in zip(heures, auj)]
-    ax.bar(x, vis, width=.62, color=SERIE, label="Aujourd'hui", zorder=2)
+    ax.bar(x, vis, width=.62, color=SERIE, label="Période en cours", zorder=2)
     if any(ref):
         ax.plot(x, ref, color=REF, linewidth=2, marker="o", markersize=4, label=lib_ref, zorder=3)
-    ax.set_xticks(x, [f"{h}h" for h in heures])
+    pas = 1 if len(x) <= 14 else 2 if len(x) <= 30 else 6
+    ax.set_xticks(x[::pas], [f"{h}h" for h in heures][::pas], fontsize=8.5)
     ax.set_ylabel("Pièces indexées / heure")
     ax.yaxis.set_major_formatter(lambda v, _: _sep(v))
     ax.set_ylim(0, max(max(vis or [0]), max(ref or [0]), 1) * 1.15)
