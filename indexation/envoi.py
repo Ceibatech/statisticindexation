@@ -27,7 +27,7 @@ def envoyer(cfg_mail: dict, sujet: str, html: str, texte: str, images: dict[str,
         "attachments": [{"filename": f"{cid}.png", "content": base64.b64encode(b).decode(), "content_id": cid}
                         for cid, b in images.items()]
                        + [{"filename": nom, "content": base64.b64encode(b).decode()} for nom, b in (fichiers or {}).items()],
-        "tags": [{"name": "flux", "value": "indexation_sae"}],
+        "tags": [{"name": "flux", "value": cfg_mail.get("flux", "indexation_sae")}],
     }
     if cfg_mail.get("copie"):
         corps["cc"] = cfg_mail["copie"]

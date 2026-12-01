@@ -218,3 +218,22 @@ def test_duel_agent_sans_droit_et_anti_doublon(tmp_path):
     s.cx.execute("INSERT INTO envoi VALUES ('jour-2026-11-19','2026-11-19 08:42:20',NULL,'x')")
     assert not s.deja_envoye("jour-2026-11-19", datetime(2026, 11, 19, 17))   # envoi du matin : 18h00 part quand même
     assert s.deja_envoye("jour-2026-11-19", datetime(2026, 11, 19, 8))
+
+
+def test_securite_alertes_et_periode():
+    from indexation import securite as S
+    cfg = dict(CFG)
+    d = datetime(2026, 12, 7, 13, 0)
+    assert S.debut_periode(datetime(2026, 12, 7, 7, 0), CAL, cfg) == datetime(2026, 12, 4, 17, 0)   # lundi 7h ← vendredi 17h
+    assert S.debut_periode(d, CAL, cfg) == datetime(2026, 12, 7, 7, 0)
+    E = S.Evenement
+    j = S.Journal(evenements=[E(datetime(2026, 11, 20, 9), "LOGIN", "grace", "1.1.1.1", "share", ""),
+                              E(datetime(2026, 12, 7, 9), "LOGIN", "grace", "9.9.9.9", "share", ""),
+                              E(datetime(2026, 12, 7, 9, 5), "LOGIN", "service-account-ceiba-ai-agent", "172.18.0.2", "x", "")]
+                  + [E(datetime(2026, 12, 7, 10, k), "LOGIN_ERROR", f"u{k % 3}", "6.6.6.6", "share", "user_not_found") for k in range(6)])
+    an = S.analyser(j, j, datetime(2026, 12, 7, 7), d, cfg, CAL)
+    assert an.connexions == 1 and an.echecs == 6 and an.services == 1
+    titres = [t for _, t, _ in an.alertes]
+    assert "Une adresse essaie plusieurs comptes : 6.6.6.6" in titres
+    assert any("Nouvelle adresse" in t for t in titres)
+    assert S.conseil(d, S.creneaux(cfg))[0]

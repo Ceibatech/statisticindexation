@@ -82,6 +82,34 @@ email:
     timeout_s: 30
     tentatives: 3
 
+# Conseils de sécurité et surveillance des connexions (rapport_securite.py)
+securite:
+  debut: "2026-12-07"               # premier envoi : lundi 7 décembre 2026
+  heures: ["07:00", "13:00", "17:00"]
+  heure_debut: "07:00"              # connexion avant / après = « hors horaires »
+  heure_fin: "19:00"
+  seuil_echecs: 5                   # échecs sur un compte (ou une adresse) dans la période = alerte
+  comptes_techniques: "^service-account-"
+  expediteur: "Sécurité SAE · CEIBA Analytics <securite@ceiba-analytics.com>"
+  repondre_a: "equipetechnique@ceiba-analytics.com"
+  destinataires_tous:               # utilisateurs du SAE : conseil + résumé anonyme
+    - basile@ceiba-analytics.com
+    - dac@ceiba-analytics.com
+    - dac01@ceiba-analytics.com
+    - dac03@ceiba-analytics.com
+    - dao01@ceiba-analytics.com
+    - grace@ceiba-analytics.com
+    - marlene.konan@ceiba-analytics.com
+  destinataires_direction:          # détail nominatif des connexions et alertes
+    - md@ceiba-analytics.com
+    - dao@ceiba-analytics.com
+    - dao01@ceiba-analytics.com
+  keycloak_sql:                     # vide = détection automatique (base PostgreSQL contenant event_entity)
+    conteneur: ""
+    base: ""
+    utilisateur: ""
+    realm: "mulcv"
+
 stockage:
   base_sqlite: "data/indexation.db"
   dossier_sortie: "out"

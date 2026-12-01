@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><title>{{ titre }}</title></head>
+<body style="margin:0;padding:0;background:#f1f0ec;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0b0b0b;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ preheader }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f0ec;"><tr><td align="center" style="padding:20px 8px;">
+<table role="presentation" width="680" cellpadding="0" cellspacing="0" style="width:680px;max-width:100%;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e3e2dc;">
+
+<tr><td style="background:#13293d;padding:22px 28px;">
+  <table role="presentation" width="100%"><tr>
+    <td style="color:#9fb3c8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;">SAE MULCV · Sécurité</td>
+    <td align="right" style="color:#9fb3c8;font-size:12px;">CEIBA Analytics</td></tr>
+  <tr><td colspan="2" style="color:#ffffff;font-size:22px;font-weight:700;padding-top:6px;">{{ titre }}</td></tr>
+  <tr><td colspan="2" style="color:#d5dee8;font-size:13px;padding-top:4px;">{{ sous_titre }}</td></tr></table>
+</td></tr>
+
+{% if demo %}<tr><td style="padding:14px 26px 0;"><table role="presentation" width="100%" style="background:#fff1d6;border-left:4px solid #d98a00;border-radius:4px;"><tr>
+<td style="padding:10px 14px;font-size:13px;color:#6b4500;"><b>Données de démonstration.</b> Ce message n'est pas issu du SAE.</td></tr></table></td></tr>{% endif %}
+
+<tr><td style="padding:22px 26px 6px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e5effb;border-radius:8px;"><tr><td style="padding:16px 18px;">
+    <div style="font-size:12px;color:#1e3a5f;text-transform:uppercase;letter-spacing:.06em;">Le conseil sécurité</div>
+    <div style="font-size:18px;font-weight:700;color:#13293d;padding-top:4px;">{{ conseil_titre }}</div>
+    <div style="font-size:14px;color:#1f2937;line-height:1.55;padding-top:6px;">{{ conseil_texte }}</div>
+  </td></tr></table>
+</td></tr>
+
+<tr><td style="padding:16px 20px 4px;">
+  <div style="font-size:16px;font-weight:700;padding:0 6px 10px;">Connexions au SAE {{ periode }}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  {% for t in tuiles %}<td width="25%" valign="top" style="padding:0 6px;">
+    <table role="presentation" width="100%" style="border:1px solid #e3e2dc;border-radius:8px;"><tr><td style="padding:12px;">
+      <div style="font-size:12px;color:#52514e;">{{ t.l }}</div>
+      <div style="font-size:22px;font-weight:700;padding-top:3px;{% if t.alerte %}color:#c62828;{% endif %}">{{ t.v }}</div>
+    </td></tr></table></td>{% endfor %}
+  </tr></table>
+</td></tr>
+
+{% if alertes %}<tr><td style="padding:18px 26px 4px;">
+  <div style="font-size:16px;font-weight:700;padding-bottom:10px;">{% if direction %}Points à vérifier{% else %}Alertes{% endif %}</div>
+  {% for a in alertes %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;border-left:4px solid {{ a.couleur }};background:#fafaf8;"><tr>
+    <td style="padding:9px 12px;"><span style="display:inline-block;font-size:11px;font-weight:700;color:{{ a.couleur_txt }};background:{{ a.fond }};border-radius:10px;padding:2px 8px;">{{ a.symbole }} {{ a.etiquette }}</span>
+      <span style="font-size:13.5px;font-weight:700;padding-left:6px;">{{ a.titre }}</span>
+      <div style="font-size:13px;color:#2f2e2b;line-height:1.5;padding-top:4px;">{{ a.texte }}</div></td></tr></table>
+  {% endfor %}
+</td></tr>{% endif %}
+
+{% if direction and comptes %}<tr><td style="padding:18px 26px 4px;">
+  <div style="font-size:16px;font-weight:700;">Détail par compte</div>
+  <div style="font-size:12.5px;color:#52514e;padding:2px 0 8px;">Réservé à la direction et à l'équipe technique</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;">
+    <tr style="color:#52514e;"><td style="padding:6px 4px;border-bottom:1px solid #d9d8d2;">Compte</td>
+      <td align="right" style="padding:6px 4px;border-bottom:1px solid #d9d8d2;">Connexions</td>
+      <td align="right" style="padding:6px 4px;border-bottom:1px solid #d9d8d2;">Échecs</td>
+      <td style="padding:6px 4px;border-bottom:1px solid #d9d8d2;">Adresses IP</td>
+      <td align="right" style="padding:6px 4px;border-bottom:1px solid #d9d8d2;">Horaires</td></tr>
+    {% for c in comptes %}<tr>
+      <td style="padding:6px 4px;border-bottom:1px solid #efeee9;font-weight:700;">{{ c.nom or c.compte }}{% if c.nom %}<div style="font-size:11px;color:#7a7974;font-weight:400;">{{ c.compte }}</div>{% endif %}</td>
+      <td align="right" style="padding:6px 4px;border-bottom:1px solid #efeee9;">{{ c.ok }}</td>
+      <td align="right" style="padding:6px 4px;border-bottom:1px solid #efeee9;{% if c.ko %}color:#c62828;font-weight:700;{% endif %}">{{ c.ko }}</td>
+      <td style="padding:6px 4px;border-bottom:1px solid #efeee9;">{{ c.ips|join(', ') }}{% if c.nouvelles_ip %}<div style="font-size:11px;color:#c62828;">nouvelle : {{ c.nouvelles_ip|join(', ') }}</div>{% endif %}</td>
+      <td align="right" style="padding:6px 4px;border-bottom:1px solid #efeee9;">{{ c.horaires }}</td></tr>{% endfor %}
+  </table>
+  {% if admin %}<div style="font-size:12.5px;color:#52514e;padding-top:10px;">Actions d'administration Keycloak sur la période : {{ admin|length }}.</div>{% endif %}
+</td></tr>{% endif %}
+
+<tr><td style="padding:22px 26px 22px;">
+  <div style="border-top:1px solid #e3e2dc;padding-top:12px;font-size:11.5px;color:#7a7974;line-height:1.55;">
+    {% if direction %}Ce message contient des informations nominatives : ne pas le transférer.{% else %}Vous recevez ce message parce que vous utilisez le SAE MULCV. En cas de doute sur une connexion à votre nom, prévenez l'équipe technique.{% endif %}<br>
+    Source : {{ source }} · généré le {{ genere }} · envois du lundi au vendredi à {{ heures }}.
+  </div>
+</td></tr>
+</table></td></tr></table>
+</body></html>

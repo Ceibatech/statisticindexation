@@ -1,0 +1,16 @@
+[Unit]
+Description=Sécurité du SAE : conseils et surveillance des connexions
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/statisticindexation
+Environment=TZ=Africa/Abidjan
+Environment=HOME=/root
+ExecStart=/opt/statisticindexation/.venv/bin/python /opt/statisticindexation/rapport_securite.py
+StandardOutput=append:/opt/statisticindexation/journal/securite.log
+StandardError=append:/opt/statisticindexation/journal/securite.log
+TimeoutStartSec=600
+NoNewPrivileges=true

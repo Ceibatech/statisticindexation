@@ -12,6 +12,20 @@ Il complète [`numerisation-stats`](https://github.com/Ceibatech/numerisation-st
 
 Expéditeur : `indexation@ceiba-analytics.com` (domaine vérifié dans Resend). Destinataires : md, dac, dac01, dac03, daf, dao, dao01 @ceiba-analytics.com. « Répondre à tous » écrit à toute la liste. Pas d'envoi les week-ends ni les jours fériés de `config.yaml`. Un classeur Excel détaillé est joint à chaque envoi.
 
+## E-mail de sécurité du SAE
+
+`rapport_securite.py`, du lundi au vendredi à **7h, 13h et 17h** à partir du 07/12/2026 (minuteur `securite-rapport.timer`) :
+
+- **tous les utilisateurs** (`securite.destinataires_tous`) : un conseil de sécurité différent à chaque envoi et un résumé anonyme des connexions ;
+- **la direction** (`securite.destinataires_direction`) : détail par compte (connexions, échecs, adresses IP, nouvelles adresses, horaires), alertes (échecs répétés, une adresse qui essaie plusieurs comptes, compte `admin` utilisé, connexions hors horaires, réinitialisations de mot de passe).
+
+Source : journal des événements de Keycloak (realm `mulcv`), lu en lecture seule. Il faut que **Realm settings › Events › Save events** soit activé (types LOGIN et LOGIN_ERROR au minimum, et « Admin events » pour les actions d'administration) ; sinon l'e-mail le signale.
+
+```bash
+.venv/bin/python rapport_securite.py --apercu            # écrit out/securite-tous-*.html et out/securite-direction-*.html
+.venv/bin/python rapport_securite.py --a dao@ceiba-analytics.com --forcer   # test
+```
+
 ## Le parcours suivi
 
 D'après `Ceibatech/MULCV-alfresco` (branche `Dev`, `services/scan` et `WORKFLOW.md`) :

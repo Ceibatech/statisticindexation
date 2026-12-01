@@ -1,0 +1,10 @@
+[Unit]
+Description=Sécurité du SAE (lundi-vendredi 7h, 13h, 17h ; à partir du 07/12/2026)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 07,13,17:00:00 Africa/Abidjan
+Unit=securite-rapport.service
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
