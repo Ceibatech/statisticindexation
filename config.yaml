@@ -91,7 +91,7 @@ securite:
   seuil_echecs: 5                   # échecs sur un compte (ou une adresse) dans la période = alerte
   comptes_techniques: "^service-account-"
   expediteur: "Sécurité SAE · CEIBA Analytics <securite@ceiba-analytics.com>"
-  repondre_a: "equipetechnique@ceiba-analytics.com"
+  repondre_a: "securite@ceiba-analytics.com"
   destinataires_tous:               # utilisateurs du SAE : conseil + résumé anonyme
     - basile@ceiba-analytics.com
     - dac@ceiba-analytics.com

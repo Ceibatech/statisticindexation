@@ -137,7 +137,7 @@ def main():
         to = [x.strip() for x in a.test_dest.split(",")] if a.test_dest else dest
         if a.demo:
             sujet = "[DÉMO] " + sujet
-        texte = f"{commun['titre']}\n\nConseil : {titre_c} — {texte_c}\n\n{an.connexions} connexions, {an.echecs} échecs {periode}."
+        texte = f"{commun['titre']}\n\nConseil : {titre_c} — {texte_c}\n\n{an.connexions} connexions, {an.echecs} échecs {periode}.\n\n—\nDéveloppé par Idriss Olivier Bado · CEIBA Analytics"
         rid = envoi.envoyer(mail, sujet, html, texte, {}, f"{cle}-{nom}" + (f"-{datetime.now():%H%M%S}" if essai or a.forcer else ""),
                             to)
         log.info("Version %s envoyée à %s (Resend %s)", nom, ", ".join(to), rid)

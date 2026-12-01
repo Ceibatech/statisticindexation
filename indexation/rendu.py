@@ -307,5 +307,5 @@ def rendre(r: Rapport, cfg: dict, cal, rectificatif: str | None = None, pieces_j
                       + ["", "Lecture de l'analyste :"] + [f"[{p['etiquette']}] {p['titre']} — {p['texte']}" for p in ctx["points"]]
                       + ["", "Par indexeur :"]
                       + [f"- {l[0]['v']} : {l[1]['v']} pièces, temps médian {l[3]['v']}, {l[5]['v']} pièces/h" for l in ctx["t_ind"]["lignes"]]
-                      + ["", f"Source : {ctx['source']} · généré le {ctx['genere']}"])
+                      + ["", f"Source : {ctx['source']} · généré le {ctx['genere']}", "—", "Développé par Idriss Olivier Bado · CEIBA Analytics"])
     return sujet, html, texte, images, ctx
