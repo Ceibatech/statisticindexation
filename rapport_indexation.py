@@ -131,7 +131,10 @@ def main():
 
     # 4. Envoi
     dest = [x.strip() for x in a.test_dest.split(",") if x.strip()] if a.test_dest and a.test_dest.lower() != "tous" else None
-    idem = f"indexation-{cle}"
+    # Clé d'idempotence liée au contenu réel : un vrai renvoi à l'identique est dédupliqué par Resend,
+    # mais deux envois distincts du même créneau (matin partiel puis soir, nouveaux chiffres) ne se télescopent plus (HTTP 409).
+    empreinte = hashlib.sha1(f"{cle}|{','.join(dest or cfg['email']['destinataires'])}|{sujet}|{html}".encode()).hexdigest()[:24]
+    idem = f"indexation-{cle}-{empreinte}"
     if a.test_dest or a.forcer or a.rectificatif:
         idem += "-" + hashlib.sha1(f"{a.test_dest}|{a.rectificatif}|{datetime.now().isoformat()}".encode()).hexdigest()[:16]
     rid = envoi.envoyer(cfg["email"], sujet, html, texte, images, idem, dest, fichiers)
