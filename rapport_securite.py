@@ -150,7 +150,7 @@ def main():
             sujet = "[DÉMO] " + sujet
         lignes_al = "".join(f"\n\n[{al['etiquette']}] {al['titre']} — {al['texte']}" + "".join(f"\n  → {x}" for x in al["actions"])
                             for al in (alertes if nom == "direction" else anonymes))
-        texte = f"{commun['titre']}\n\nConseil : {titre_c} — {texte_c}\n\n{an.connexions} connexions, {an.echecs} échecs {periode}.{lignes_al}\n\n—\nDéveloppé par Idriss Olivier Bado · CEIBA Analytics"
+        texte = f"{commun['titre']}\n\nConseil : {titre_c} — {texte_c}\n\n{an.connexions} connexions, {an.echecs} échecs {periode}.{lignes_al}\n\n—\nConçu et développé par Team Tech · CEIBA Analytics"
         rid = envoi.envoyer(mail, sujet, html, texte, {}, f"{cle}-{nom}" + (f"-{datetime.now():%H%M%S}" if essai or a.forcer else ""),
                             to)
         log.info("Version %s envoyée à %s (Resend %s)", nom, ", ".join(to), rid)

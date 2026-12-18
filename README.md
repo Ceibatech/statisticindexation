@@ -133,4 +133,4 @@ outils/controle.py           contrôle manuel des chiffres
 installer.sh, deploiement/   installation, minuteurs systemd
 ```
 
-Conception et développement : Idriss Bado Olivier — CEIBA Analytics.
+Conception et développement : Team Tech — CEIBA Analytics.

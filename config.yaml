@@ -45,7 +45,7 @@ rapport:
   debut_periode: "18:00"            # chaque rapport couvre depuis 18h le jour ouvré précédent (nuit et week-end compris)
   indexeurs_max: 15
   rubriques_max: 8
-  auteur: "Idriss Bado Olivier"
+  auteur: "Team Tech"
   societe: "CEIBA Analytics"
 
 # Source :
