@@ -109,21 +109,23 @@ def main():
               {"l": "Échecs de connexion", "v": an.echecs, "alerte": an.echecs >= int(s.get("seuil_echecs", 5))},
               {"l": "Alertes", "v": sum(1 for x in an.alertes if x[0] in ("critique", "attention")),
                "alerte": any(x[0] == "critique" for x in an.alertes)}]
-    # Version tous : alertes anonymes (sans compte ni adresse)
     # Version tous : alertes anonymes, sauf pour les comptes sans boîte mail (alias), que les destinataires
     # doivent prévenir eux-mêmes : on les nomme, sans adresse IP, avec les actions à mener.
     anonymes = []
     for niveau, ti, tx, actions, compte in an.alertes:
         if securite.sans_boite_(compte, sans_boite) and niveau in ("critique", "attention"):
             anonymes.append(carte(niveau, ti, "Activité inhabituelle sur ce compte, qui ne reçoit pas les e-mails.", actions))
-    if any(x[0] == "critique" and not securite.sans_boite_(x[4], sans_boite) for x in an.alertes):
+    # Le journal désactivé est un problème technique (direction seulement), pas une attaque : pas d'alarme pour tous.
+    if any(x[0] == "critique" and x[1] != securite.TITRE_JOURNAL_INACTIF and not securite.sans_boite_(x[4], sans_boite)
+           for x in an.alertes):
         anonymes.append(carte("attention", "Tentatives de connexion suspectes détectées",
                               "L'équipe technique vérifie.",
                               ["Si vous avez du mal à vous connecter ou recevez une demande inhabituelle, prévenez l'équipe technique.",
                                "Ne communiquez jamais votre mot de passe, même à quelqu'un qui se présente comme du support."]))
+    tuiles_tous = [t if t["l"] != "Alertes" else {"l": "Alertes", "v": len(anonymes), "alerte": False} for t in tuiles]
     tpl = env.get_template("securite.html.j2")
     versions = {
-        "tous": (tpl.render(**commun, tuiles=tuiles, alertes=anonymes, direction=False, comptes=[], admin=[]),
+        "tous": (tpl.render(**commun, tuiles=tuiles_tous, alertes=anonymes, direction=False, comptes=[], admin=[]),
                  s["destinataires_tous"]),
         "direction": (tpl.render(**commun, tuiles=tuiles, alertes=alertes, direction=True, comptes=comptes, admin=an.admin),
                       s["destinataires_direction"]),

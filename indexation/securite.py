@@ -51,6 +51,7 @@ CONSEILS = [
 ]
 
 TYPES_CONNEXION = {"LOGIN", "CODE_TO_TOKEN"}
+TITRE_JOURNAL_INACTIF = "Journal des connexions désactivé"   # alerte technique : ne concerne pas les utilisateurs
 TYPES_ECHEC = {"LOGIN_ERROR", "CODE_TO_TOKEN_ERROR"}
 LIBELLES_ERREURS = {
     "invalid_user_credentials": "mot de passe incorrect", "user_not_found": "compte inconnu",
@@ -256,7 +257,7 @@ def analyser(j: Journal, historique: Journal, debut: datetime, fin: datetime, cf
         return [f"Demander à {qui(c)} si c'était bien elle/lui."]
 
     if not j.actif:
-        alertes.append(("critique", "Journal des connexions désactivé",
+        alertes.append(("critique", TITRE_JOURNAL_INACTIF,
                         "Keycloak n'enregistre pas les connexions. Sans ce journal, aucune connexion suspecte ne peut être détectée.",
                         ["Administrateur : Keycloak › realm mulcv › Realm settings › Events › activer Save events "
                          "(User events, 90 jours) et Admin events."], None))
